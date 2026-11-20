@@ -121,6 +121,48 @@ class SparseReshapeTest(test.TestCase):
 
         self.evaluate(sp_output)
 
+  def testReshapeOutOfBoundsIndices(self):
+    for bad_indices in (
+        [[1 << 62, 0]],
+        [[-1, 0]],
+        [[0, 6]],
+        [[5, 0]],
+        [[0, 0], [4, 5], [5, 0]],
+    ):
+      with self.subTest(bad_indices=bad_indices):
+        with self.assertRaisesRegex(
+            errors.InvalidArgumentError, "out of bounds"
+        ):
+          self.evaluate(
+              sparse_ops.gen_sparse_ops.sparse_reshape(
+                  input_indices=bad_indices,
+                  input_shape=[5, 6],
+                  new_shape=[30],
+              )
+          )
+
+  def testReshapeTargetShapeOverflow(self):
+    for new_shape in ([2**62, 2], [2**62, 2, -1]):
+      with self.subTest(new_shape=new_shape):
+        with self.assertRaisesRegex(errors.InvalidArgumentError, "overflow"):
+          self.evaluate(
+              sparse_ops.gen_sparse_ops.sparse_reshape(
+                  input_indices=[[0]], input_shape=[1], new_shape=new_shape
+              )
+          )
+
+  def testReshapeOutputIndicesShapeOverflow(self):
+    # Indices of a scalar have no columns, so they are empty for any number of
+    # rows, but the output indices would have 2**59 * 16 = 2**63 elements.
+    with self.assertRaisesRegex(errors.InvalidArgumentError, "overflow"):
+      self.evaluate(
+          sparse_ops.gen_sparse_ops.sparse_reshape(
+              input_indices=np.zeros([2**59, 0], np.int64),
+              input_shape=np.zeros([0], np.int64),
+              new_shape=[1] * 16,
+          )
+      )
+
   @test_util.run_deprecated_v1
   def testFeedSameShape(self):
     with self.session() as sess:
