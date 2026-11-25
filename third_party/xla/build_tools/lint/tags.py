@@ -58,6 +58,9 @@ _TAGS_TO_DOCUMENTATION_MAP = {
         "Internal tag. Tells build_cleaner not to remove this target from"
         " dependency lists."
     ),
+    "avoid_dep": (
+        "Internal tag. Discourages new dependencies on forwarding targets."
+    ),
     "nozapfhahn": "Internal tag. Disables gathering coverage",
     "optonly": "Should only be tested with -c opt",
     "nodebug": "Should not be tested in debug builds.",
