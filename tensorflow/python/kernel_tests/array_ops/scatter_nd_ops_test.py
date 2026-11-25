@@ -1386,6 +1386,26 @@ class ScatterNdTensorTest(test.TestCase):
         constant_op.constant([10., 11., 12., 13., 14., 15., 16., 17., 18.,
                               19.]))
 
+  def testLargeOutputTensorGpu(self):
+    if not config.list_physical_devices("GPU"):
+      self.skipTest("GPU is required for this test.")
+    shape = [2**30 + 1, 2]
+    indices = constant_op.constant([[2**30, 1]], dtype=dtypes.int32)
+    updates = constant_op.constant([7.0], dtype=dtypes.float16)
+
+    @def_function.function
+    def ScatterAndSlice():
+      out = array_ops.scatter_nd(indices, updates, shape)
+      return out[2**30, 1], out[0, 0]
+
+    try:
+      with test_util.device(use_gpu=True):
+        val_hit, val_zero = self.evaluate(ScatterAndSlice())
+    except errors.ResourceExhaustedError:
+      self.skipTest("Insufficient GPU memory for large tensor test.")
+    self.assertAllEqual(val_hit, 7.0)
+    self.assertAllEqual(val_zero, 0.0)
+
 
 class ScatterNdTensorDeterminismTest(ScatterNdTensorTest):
 
